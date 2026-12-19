@@ -13,6 +13,24 @@ A music-player OS for a Raspberry Pi 4 (2 GB) with the official 7" touchscreen a
 - `.github/workflows/image.yml` the only CI workflow.
 - `docs/dev/` developer notes (`FACTS.md`, `ACR-CONTRACT.md`, `LOOK.md`), reference screenshots and dev tools. `docs/device-test.md` is the on-device checklist.
 
+## Before pushing
+
+The local hook checks each branch or tag you push, even when a different branch is checked out. It tests a temporary copy of each committed tip. Uncommitted edits stay on your computer. Wait for **Local push checks passed**. If a check fails, fix the reported problem and push again. If the network or a required tool is unavailable, the push stops.
+
+The hook scans changes since the reviewed public commit `be7e8525` for secrets, private filenames and personalized boot settings. Removing a private file in a later commit still leaves the original in history. If a secret was exposed, revoke it before cleaning the history. Never paste a secret into an issue.
+
+### One-time setup for another checkout
+
+Git does not install hooks when cloning. This project uses Linux, or Debian in WSL2 with Git for Windows. Install Git, Python 3, Bash, tar, ShellCheck, Gitleaks 8, Node 22 and npm in Linux. Tools can be on PATH or in `~/.local/share/audio-os-checks/bin`. From the repository root in Linux, inspect the two files in `.githooks/`, then run the following in a fresh clone with no custom hook path or existing pre-push hook.
+
+```sh
+python3 tests/test_pre_push.py
+install -m 644 .githooks/check_push.py .git/hooks/check_push.py
+install -m 755 .githooks/pre-push .git/hooks/pre-push
+```
+
+The installed copies stay active when switching branches. Refresh both copies after reviewing changes to the hook. Browser integration tests and the ARM64 image boot run on GitHub after upload. Local hooks can be bypassed, so keep GitHub secret push protection enabled.
+
 ## Checks
 
 Shell lint, from the repo root:

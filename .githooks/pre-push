@@ -1,0 +1,11 @@
+#!/bin/sh
+# Git for Windows and Linux both run the same checks in Linux.
+set -eu
+case "$(uname -s)" in
+    MINGW*|MSYS*)
+        export MSYS2_ARG_CONV_EXCL='*'
+        exec wsl.exe -d Debian --exec sh "$0" "$1"
+        ;;
+esac
+export PATH="$HOME/.local/share/audio-os-checks/bin:$PATH"
+exec python3 "$(dirname "$0")/check_push.py"
