@@ -324,6 +324,20 @@ class ProtocolTests(HelperCase):
         self.assertEqual(bad[0], 403)
         self.assertEqual(self.request("GET", f"{API}/screen")[1]["brightness"], 5)
 
+    def test_reject_nonmatching_browser_origins(self) -> None:
+        host = f"127.0.0.1:{self.port}"
+        for origin in (f"https://{host}", f"http://{host}/path", "http://[", "null"):
+            with self.subTest(origin=origin):
+                result = self.request("PUT", f"{API}/screen", {"brightness": 8}, headers={"Origin": origin})
+                self.assertEqual(result[0], 403)
+
+    def test_request_length_must_be_unambiguous_and_bounded(self) -> None:
+        for length, status in (("2\r\nContent-Length: 2", 400), ("9" * 5000, 413)):
+            with self.subTest(status=status), socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
+                sock.sendall(f"GET {API}/screen HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n"
+                             f"Content-Length: {length}\r\nConnection: close\r\n\r\n{{}}".encode())
+                self.assertIn(f" {status} ".encode(), sock.recv(4096).split(b"\r\n")[0])
+
     def test_invalid_json_400(self) -> None:
         for raw in (b"{", b"", b"\xff", b"[]", b"null", b"[" * 50000):
             with self.subTest(raw=raw[:10]):
