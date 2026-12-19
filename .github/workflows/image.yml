@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Shell scripts (bash -n, shellcheck)
         run: |
           # Product scripts only; docs/dev/tools holds dev-only reference tools.
@@ -42,6 +44,7 @@ jobs:
         working-directory: ui
         run: |
           npm ci
+          npm audit --audit-level=high
           npm run typecheck
           npm run test:unit
           npm run build
@@ -60,6 +63,8 @@ jobs:
       ACR_SCRIPT: ${{ github.workspace }}/docs/dev/tools/run-acr.sh
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Test stack tools (MPD, mpc, ffmpeg, ACR build deps)
         run: |
           sudo apt-get update
@@ -104,6 +109,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Base image cache location
         run: echo "AUDIO_OS_CACHE_DIR=$RUNNER_TEMP/base-image" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v4
@@ -129,7 +136,7 @@ jobs:
           echo "IMAGE=out/audio-os-$version.img.xz" >> "$GITHUB_ENV"
           sudo --preserve-env=AUDIO_OS_CACHE_DIR image/build.sh "$deb" "out/audio-os-$version.img.xz"
       - name: Verify image (offline + boot test)
-        run: sudo image/verify.sh "$IMAGE"
+        run: sudo image/verify.sh --require-boot "$IMAGE"
       - uses: actions/upload-artifact@v4
         with:
           name: audio-os-image

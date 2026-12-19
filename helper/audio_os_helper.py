@@ -323,10 +323,11 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             raise ApiError(400, "chunked bodies are not supported")
         raw = self.headers.get("Content-Length", "0")
-        if not raw.isascii() or not raw.isdigit():
+        if len(self.headers.get_all("Content-Length", [])) > 1 or not raw.isascii() or not raw.isdigit():
             self.close_connection = True
             raise ApiError(400, "invalid Content-Length")
-        if int(raw) > MAX_BODY:
+        raw = raw.lstrip("0") or "0"
+        if len(raw) > len(str(MAX_BODY)) or int(raw) > MAX_BODY:
             self.close_connection = True
             raise ApiError(413, "body too large")
         return self.rfile.read(int(raw))
@@ -334,8 +335,10 @@ class Handler(BaseHTTPRequestHandler):
     def _check_origin(self) -> None:
         if self.headers.get_content_type() != "application/json":
             raise ApiError(403, "Content-Type must be application/json")
-        origin = self.headers.get("Origin")
-        if origin is not None and urlsplit(origin).netloc != self.headers.get("Host"):
+        # nginx serves plain HTTP and forwards the browser's original Host.
+        origins = self.headers.get_all("Origin", [])
+        hosts = self.headers.get_all("Host", [])
+        if origins and (len(hosts) != 1 or origins != [f"http://{hosts[0]}"]):
             raise ApiError(403, "cross-origin request refused")
 
     def _parse_json(self, raw: bytes) -> dict[str, Any]:

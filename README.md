@@ -65,6 +65,8 @@ Eject the card safely. Wi-Fi and remote login settings apply only on the first s
 
 ## Security model
 
+**Use the player on a trusted home network.** Anyone on that network can control playback. The web interface uses unencrypted HTTP. Use a unique player password and keep the player off the public internet. Do not forward router ports to it.
+
 - No account has a password: `root`, `pi`, `player`, `kiosk` and `audio-os` are all locked.
 - SSH is off by default. It is only enabled if you add a user and `enable_ssh: true` in `user-data`, and then it accepts keys only, with no root login.
 - A firewall (nftables) drops all inbound traffic except what the player needs: ping and IPv6 essentials, DHCP, mDNS (the `.local` names), ports 80, 22, 5000 and 7000, UDP 319-320, and ports 32768-60999 (AirPlay and Spotify Connect negotiate ports there).

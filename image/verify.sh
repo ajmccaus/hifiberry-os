@@ -1,8 +1,8 @@
 #!/bin/bash
 # Verifies an audio-os image: (a) offline assertions on the root and boot filesystems, (b) a
 # systemd-nspawn boot with live checks. (b) needs root, systemd-nspawn and a native arm64 host;
-# elsewhere it is skipped with a loud notice. Any failed assertion makes the script exit non-zero.
-# Usage: verify.sh <image.img.xz | rootfs-dir>   (a rootfs dir is checked with its boot/firmware)
+# elsewhere --require-boot fails and the default is an explicit skip. Any failed assertion makes the script exit non-zero.
+# Usage: verify.sh [--require-boot] <image.img.xz | rootfs-dir>   (a rootfs dir is checked with its boot/firmware)
 set -euo pipefail
 
 MACHINE=audio-os-verify
@@ -21,7 +21,23 @@ pass() { echo "  ok    $1"; }
 fail() { echo "  FAIL  $1" >&2; failures=$((failures + 1)); }
 check() { local what=$1; shift; if "$@" >/dev/null 2>&1; then pass "$what"; else fail "$what"; fi; }
 
-[ $# -eq 1 ] || die "usage: $0 <image.img.xz | rootfs-dir>"
+require_boot=no
+if [ "${1:-}" = --require-boot ]; then
+    require_boot=yes
+    shift
+fi
+[ $# -eq 1 ] || die "usage: $0 [--require-boot] <image.img.xz | rootfs-dir>"
+
+boot_problem=""
+if [ "$(uname -m)" != aarch64 ]; then
+    boot_problem="boot test requires native arm64"
+elif [ "$(id -u)" != 0 ]; then
+    boot_problem="boot test requires root"
+elif ! command -v systemd-nspawn >/dev/null || ! command -v machinectl >/dev/null; then
+    boot_problem="boot test requires systemd-nspawn and machinectl (systemd-container)"
+fi
+if [ "$require_boot" = yes ] && [ -n "$boot_problem" ]; then die "$boot_problem"; fi
+
 work=$(mktemp -d "${TMPDIR:-/var/tmp}/audio-os-verify.XXXXXX")
 root="" boot="" img="" loop="" nspawn_pid=""
 
@@ -70,7 +86,16 @@ for u in player kiosk audio-os; do check "user $u exists" grep -q "^$u:" "$root/
 check "ssh.service not enabled" bash -c "! compgen -G '$root/etc/systemd/system/*.wants/ssh.service'"
 check "ssh.socket not enabled" bash -c "! compgen -G '$root/etc/systemd/system/*.wants/ssh.socket'"
 check "no ssh host keys baked in" bash -c "! compgen -G '$root/etc/ssh/ssh_host_*'"
-check "sshd: password login off" has_line "$root/etc/ssh/sshd_config.d/00-audio-os.conf" "PasswordAuthentication no"
+# Reject conflicting directives even if a later line also says "no".
+ssh_disabled() {
+    awk -v key="$1" '
+        tolower($1) == tolower(key) { seen = 1; if (tolower($2) != "no") bad = 1 }
+        END { exit (!seen || bad) }
+    ' "$root/etc/ssh/sshd_config.d/00-audio-os.conf"
+}
+check "sshd: password login off" ssh_disabled PasswordAuthentication
+check "sshd: PermitRootLogin no" ssh_disabled PermitRootLogin
+check "sshd: KbdInteractiveAuthentication no" ssh_disabled KbdInteractiveAuthentication
 for unit in audio-os-firewall.service audio-os-helper.service kiosk.service touch-timeout.service \
         nginx.service hifiberry-auth.service audiocontrol.service config-server.service config-detect.service \
         volume-restore.service; do
@@ -100,6 +125,10 @@ for arg in console=serial0,115200 console=tty3 quiet loglevel=3 vt.global_cursor
 done
 check "cmdline: no console=tty1" bash -c "! grep -qw console=tty1 <<< '$cmdline'"
 for f in audio-os.conf user-data network-config; do check "boot: $f present" test -f "$boot/$f"; done
+
+for f in user-data network-config; do
+    check "boot: $f inactive" awk '/^[[:space:]]*($|#)/ { next } { exit 1 }' "$boot/$f"
+done
 
 check "no apt proxy left" bash -c "! grep -rqsE 'Acquire::https?::(Proxy|CAInfo)' '$root/etc/apt'"
 check "no policy-rc.d left" test ! -e "$root/usr/sbin/policy-rc.d"
@@ -146,10 +175,7 @@ skip_b() {
     echo "##############################################################################"
     exit 0
 }
-[ "$(uname -m)" = aarch64 ] || skip_b "host is $(uname -m), the boot test needs native arm64"
-[ "$(id -u)" = 0 ] || skip_b "needs root"
-command -v systemd-nspawn >/dev/null || skip_b "systemd-nspawn not installed (systemd-container)"
-command -v machinectl >/dev/null || skip_b "machinectl not installed (systemd-container)"
+if [ -n "$boot_problem" ]; then skip_b "$boot_problem"; fi
 
 # Test-only unit overrides, highest-priority unit path, never written into the image.
 control=$work/system.control
