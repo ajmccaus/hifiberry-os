@@ -9,3 +9,20 @@ test-results/
 playwright-report/
 docs/dev/tools/acr
 docs/dev/tools/run/
+
+# Local device backups, builds and session notes
+/backups/
+/out/
+*.img.gz
+*settings-backup*.tar.gz
+/docs/dev/HANDOFF.md
+
+# Local credentials
+.env
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519

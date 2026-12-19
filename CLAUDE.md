@@ -9,7 +9,7 @@ A music-player OS for a Raspberry Pi 4 (2 GB) with the official 7" touchscreen a
 - `os/` the `audio-os` .deb: `os/rootfs/` (files as installed), `os/DEBIAN/`, `os/build-deb.sh`.
 - `image/` `build.sh` (host side), `provision.sh` (runs in the image chroot), `verify.sh`, `boot/` (templates copied to the boot partition).
 - `.github/workflows/image.yml` the only CI workflow.
-- `docs/dev/` developer notes (`FACTS.md`, `HANDOFF.md`, `ACR-CONTRACT.md`, `LOOK.md`), reference screenshots and dev tools. `docs/device-test.md` is the owner's on-device checklist.
+- `docs/dev/` developer notes (`FACTS.md`, `ACR-CONTRACT.md`, `LOOK.md`), reference screenshots and dev tools. `docs/device-test.md` is the on-device checklist.
 
 ## Checks (these are what CI runs)
 
