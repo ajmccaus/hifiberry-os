@@ -105,6 +105,11 @@ class PushTests(unittest.TestCase):
         self.env["FAIL"] = "gitleaks stdin"
         self.blocked("refs/tags/release")
 
+    def test_failing_hook_regression_blocks_push(self):
+        self.write("tests/test_pre_push.py", "raise RuntimeError('hook regression')\n")
+        self.commit()
+        self.blocked()
+
     def test_backup_folder_blocks_even_an_example_filename(self):
         self.write("backups/.env.example", "fixture")
         self.commit()

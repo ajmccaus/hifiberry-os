@@ -58,6 +58,8 @@ def check_snapshot(commit):
                 scripts.append(script)
         run("shellcheck", *scripts)
         run("python3", "-m", "unittest", "discover", "-s", "helper", cwd=root, env=env)
+        if (root / "tests/test_pre_push.py").is_file():
+            run("python3", "tests/test_pre_push.py", cwd=root, env=env)
         for args in (("ci", "--no-audit", "--no-fund"), ("audit",), ("run", "typecheck"),
                      ("run", "test:unit"), ("run", "build")):
             run("npm", *args, cwd=root / "ui", env=env)
