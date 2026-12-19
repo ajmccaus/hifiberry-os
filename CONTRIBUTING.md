@@ -1,4 +1,6 @@
-# audio-os
+# Contributing to audio-os
+
+Keep personal settings on the SD card. Files in `image/boot/` are public examples that ship with every image. Check your changes before pushing, especially Wi-Fi and login settings. Keep raw device logs and backups outside the repository.
 
 A music-player OS for a Raspberry Pi 4 (2 GB) with the official 7" touchscreen and a HiFiBerry Amp2: Raspberry Pi OS Lite arm64 (Debian 13) plus HiFiBerry's upstream apt packages plus our own `audio-os` package (web UI, device helper, kiosk, firewall, hardening). CI builds and boot-tests the SD image and publishes it: the rolling prerelease `dev` from a `claude/**` branch, a prerelease named `build-<date>-<commit>` from `master`, and a release named after the tag for a `v*` tag (`v0.1.0` publishes `audio-os-0.1.0.img.xz`).
 
@@ -11,7 +13,7 @@ A music-player OS for a Raspberry Pi 4 (2 GB) with the official 7" touchscreen a
 - `.github/workflows/image.yml` the only CI workflow.
 - `docs/dev/` developer notes (`FACTS.md`, `ACR-CONTRACT.md`, `LOOK.md`), reference screenshots and dev tools. `docs/device-test.md` is the on-device checklist.
 
-## Checks (these are what CI runs)
+## Checks
 
 Shell lint, from the repo root:
 

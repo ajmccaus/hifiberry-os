@@ -2,13 +2,58 @@
 
 audio-os is a music-player operating system for a Raspberry Pi 4 (2 GB) with the official 7-inch touchscreen and a HiFiBerry Amp2 amplifier board. You flash it to an SD card, plug in speakers, and control playback from the touchscreen or from a phone or computer on your network.
 
-**Status: nothing has been tested on a real Raspberry Pi yet.** The image is built and checked automatically (unit tests, browser tests of the interface, offline checks of the image, and a boot test in a container), but no one has run it on the hardware. Expect problems and read `docs/device-test.md`, the checklist for the first real test.
+**This is a test image.** Automated checks passed, but the touchscreen and amplifier still need testing on a real Pi. See the [hardware test checklist](docs/device-test.md) if you want to help test it.
 
-## What it is
+## Start here
 
-The system is Raspberry Pi OS Lite (64-bit, Debian 13 "trixie") customized at build time. It adds the HiFiBerry apt packages for the audio stack (the audio controller, called "ACR", plus Spotify Connect, AirPlay, Bluetooth and internet radio) and one package of our own, `audio-os`. That package contains a small touch and web interface in the style of Bang & Olufsen's Beocreate, a helper service for the screen and power, a full-screen kiosk session for the display, a firewall and some hardening.
+You need the hardware listed above, speakers, an SD card, a card reader and a computer. For the simplest setup, use an Ethernet cable. You can skip the developer instructions and leave remote login off.
 
-Target hardware: Raspberry Pi 4 with 2 GB of memory, the official 7-inch DSI touchscreen (800x480), and a HiFiBerry Amp2.
+### 1. Get the image
+
+1. Open [Downloads on GitHub](https://github.com/ajmccaus/hifiberry-os/releases). Choose the newest release whose name starts with `audio-os build-`. Skip `dev`, which changes during development.
+2. Expand **Assets**. Download the file ending in `.img.xz` and its matching `.img.xz.sha256` file. The two **Source code** downloads cannot be written to the card.
+3. Put both files in an empty folder. Open the checksum file in a text editor. Its first long string is the expected fingerprint of the image.
+
+<details>
+<summary>Check the download on Windows, macOS or Linux</summary>
+
+Open a terminal in that folder. On Windows, right-click the folder and choose **Open in Terminal**.
+
+- **Windows PowerShell** run `Get-FileHash *.img.xz | Format-List Hash`.
+- **macOS** run `shasum -a 256 *.img.xz`.
+- **Linux** run `sha256sum *.img.xz`.
+
+Compare all 64 characters with the fingerprint in the checksum file. Uppercase and lowercase letters are equivalent. If they differ, stop and download both files again.
+
+</details>
+
+### 2. Write the SD card
+
+**Writing the image erases the selected card.** Save any files you need first. Disconnect other removable drives to avoid choosing one by mistake.
+
+1. Open [Raspberry Pi Imager](https://www.raspberrypi.com/software/) and choose Raspberry Pi 4.
+2. Choose **Use custom** and select the `.img.xz` file. Leave it compressed.
+3. Select the SD card by its size. Skip Imager customization and let writing and verification finish.
+4. For Ethernet, go straight to step 3 below. For Wi-Fi, [edit the card before powering on](#settings-you-can-change-before-first-boot).
+
+### 3. Start the player
+
+1. With the power off, insert the card and connect the screen, Amp2, speakers and Ethernet cable if using one.
+2. Power on. Leave the Pi connected to power while it expands the storage and detects the amplifier. It may restart once or show **Connecting...**.
+3. When the player appears, check the volume before starting music. The intended starting level is 20%.
+4. On a phone or computer connected to the same home network, open [hifiberry.local](http://hifiberry.local/). If the name does not work, use the address shown under **System** on the touchscreen.
+
+## Settings you can change before first boot
+
+**Edit only the copy on your SD card.** Keep your Wi-Fi password, login files, backups and used card images private. Never upload them with a support request.
+
+Reinsert the written card in your computer. Open the small drive containing `config.txt`. If the computer offers to format another partition, cancel. Use a plain text editor and keep each filename unchanged.
+
+- **Wi-Fi** Open `network-config`. Remove the leading `# ` from the lines starting at `network:` through the password line. Keep the remaining spaces. Replace the sample country code, network name and password. Save before the first startup.
+- **Screen rotation** Open `audio-os.conf`. Change `SCREEN_ROTATE=0` to use 90, 180 or 270 degrees if needed. This takes effect at the next startup.
+- **Remote login (optional)** Leave `user-data` alone unless you need SSH for testing. The [test checklist](docs/device-test.md#2-flash) explains how to add a public key. Never copy a private key to the card.
+
+Eject the card safely. Wi-Fi and remote login settings apply only on the first startup.
 
 ## What you get
 
@@ -17,37 +62,6 @@ Target hardware: Raspberry Pi 4 with 2 GB of memory, the official 7-inch DSI tou
 - Sources, Radio, Screen (brightness and screen-off timeout; shown only when the Pi has a controllable backlight) and System (name, model, sound card, address, software version, Advanced settings, and a Power menu with Restart and Shut down). Tapping the player bar at the bottom opens Now Playing.
 - HiFiBerry's own interface stays available at `/services`, linked from the System screen as "Advanced settings".
 - The screen dims after a period without touch and wakes on touch or when playback starts.
-
-## Get the image
-
-Releases are on the repository's Releases page (https://github.com/ajmccaus/hifiberry-os/releases): a version tag such as `v0.1.0` publishes a release of that name, and every build of the working branch replaces the rolling prerelease `dev`. No release exists yet; until `v0.1.0` is tagged, use the newest prerelease. Download both assets: `audio-os-<version>.img.xz` and `audio-os-<version>.img.xz.sha256`. Check the download, then write it to an SD card:
-
-```
-sha256sum -c audio-os-*.img.xz.sha256
-```
-
-Either open the `.img.xz` in Raspberry Pi Imager (choose "Use custom") and write it, or on Linux, replacing `/dev/sdX` with your card (check with `lsblk`, the wrong device destroys its data):
-
-```
-xz -dc audio-os-*.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
-```
-
-## First boot
-
-1. Connect the screen, the Amp2, the speakers and Ethernet (or set up Wi-Fi first, see below), then power on.
-2. The first boot grows the root partition to fill the card. HiFiBerry's `config-detect.service` runs at boot; it is meant to identify the Amp2 and, when the sound-card setting in `config.txt` has to change, rewrite it and reboot the Pi once by itself. Do not unplug the Pi during this. Until the audio service is reachable the screen shows "Connecting…" instead of music.
-3. The kiosk then shows the interface on the touchscreen. The first-boot volume is preset to 20 percent.
-4. From a phone or computer on the same network, open `http://hifiberry.local/` (the default hostname is `hifiberry`; the System screen also shows the device's IP address).
-
-## Settings you can change before first boot
-
-After flashing, the small FAT partition of the card (the boot partition, `/boot/firmware` on the device) can be edited on any computer. The image ships three templates there:
-
-- `audio-os.conf`: `SCREEN_ROTATE=0`, `90`, `180` or `270` turns the picture and the touch input together. It is read each time the kiosk starts, so a change takes effect at the next boot.
-- `network-config` (all lines commented out): Wi-Fi, in netplan format (the network-configuration format used by cloud-init, the first-boot tool). Remove the leading `# ` from the example, then set your network name, password and two-letter country code. Wired Ethernet needs nothing.
-- `user-data` (all lines commented out): cloud-init settings. The example creates a login user with your SSH public key and sets `enable_ssh: true`. SSH is key-only.
-
-Edit these files with spaces for indentation, never tabs. `network-config` and `user-data` are applied once, on the first boot. The templates do not set a hostname; it is `hifiberry` (pretty name "HiFiBerry").
 
 ## Security model
 
@@ -68,9 +82,9 @@ Edit these files with spaces for indentation, never tabs. `network-config` and `
 - The `touch-timeout` daemon has known limits, listed in `docs/device-test.md`.
 - The license of the Metropolis typeface is not confirmed at its source (see Credits).
 
-## Build from source
+## Build from source (developers)
 
-CI (`.github/workflows/image.yml`) runs on every push to `master` and `claude/**` branches (except changes that only touch `docs/` or `.md` files), on `v*` tags, and on manual dispatch. The `checks` job runs the shell lint, the helper tests, and the UI typecheck, unit tests and build. The `ui-e2e` job runs the UI browser tests. The `image` job runs after both: it builds the `audio-os` .deb, then the image, then `image/verify.sh`, then publishes. The exact commands are in `CLAUDE.md`, section "Checks".
+CI (`.github/workflows/image.yml`) runs on every push to `master` and `claude/**` branches (except changes that only touch `docs/` or `.md` files), on `v*` tags, and on manual dispatch. The `checks` job runs the shell lint, the helper tests, and the UI typecheck, unit tests and build. The `ui-e2e` job runs the UI browser tests. The `image` job runs after both: it builds the `audio-os` .deb, then the image, then `image/verify.sh`, then publishes. The exact commands are in the [contributor guide](CONTRIBUTING.md#checks).
 
 The image job runs on an arm64 GitHub runner. It downloads the pinned Raspberry Pi OS Lite base image (checking its sha256), provisions it in a chroot, shrinks and compresses it, boot-tests it in a container, and publishes it. A `v*` tag publishes a release named after the tag; a push to `claude/**` updates the prerelease `dev` in place (its notes name the commit that was built); a push to `master` creates a prerelease `build-<date>-<commit>`.
 

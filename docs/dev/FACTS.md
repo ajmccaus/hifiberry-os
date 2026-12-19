@@ -1,7 +1,7 @@
 # audio-os: facts and interfaces
 
 Source of truth for upstream facts (base image, HiFiBerry packages, ports, paths) and for the
-interfaces between `ui/`, `helper/`, `os/` and `image/`. Working rules are in `CLAUDE.md`; the
+interfaces between `ui/`, `helper/`, `os/` and `image/`. Working rules are in [the contributor guide](../../CONTRIBUTING.md); the
 audio controller's API is in `ACR-CONTRACT.md`.
 
 Product: a flashable SD image for a Raspberry Pi 4 (2 GB) with the official 7" DSI touchscreen

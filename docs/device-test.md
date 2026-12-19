@@ -1,6 +1,6 @@
 # Device test checklist
 
-Nothing in this image has run on a real Raspberry Pi yet. This is the first test. Work through the sections in order, tick each step, and when a step fails run its evidence command before changing anything. At the end, send back what is listed under "What to send back".
+Nothing in this image has run on a real Raspberry Pi yet. This is the first test. Work through the sections in order, tick each step, and when a step fails run its evidence command before changing anything. Keep the results private until you have reviewed [what to share](#what-to-share).
 
 Terms: the **kiosk** is the full-screen interface on the touchscreen. **ACR** is HiFiBerry's audio controller. The **helper** is our small service (`audio-os-helper.service`) for screen settings, radio favorites and power. The **boot partition** is the FAT partition of the SD card (`/boot/firmware` on the device).
 
@@ -20,9 +20,9 @@ Expected: one line starting with `ssh-ed25519`. If the file does not exist, crea
 
 ## 2. Flash
 
-1. Download `audio-os-<version>.img.xz` and its `.sha256` from the repository's Releases page (see README, "Get the image").
-2. Verify it: `sha256sum -c audio-os-*.img.xz.sha256`. Expected: `OK`.
-3. Write it to the card as README describes. Expected: the write finishes without error.
+1. [Download the image and checksum](../README.md#1-get-the-image).
+2. Verify that the fingerprints match before continuing.
+3. [Write the card](../README.md#2-write-the-sd-card). Wait for verification to finish.
 4. Re-insert the card. Expected: a small FAT partition (the boot partition) appears. Among the Raspberry Pi boot files it holds `audio-os.conf`, `user-data`, `network-config`, `config.txt` and `cmdline.txt`.
 5. Edit `user-data`: uncomment the `users:` block, put your public key in it, and uncomment `enable_ssh: true`. If you use Wi-Fi, edit `network-config` too (README, "Settings you can change before first boot"). Use spaces, not tabs. Expected: both files keep their indentation and contain no tab characters.
 
@@ -171,12 +171,13 @@ Everything below could not be proved by the build, the offline checks, or the co
 - AirPlay and Spotify Connect reachability through the firewall (ports 5000, 7000, 319-320 and 32768-60999) on a real network.
 - Behavior after unattended security upgrades (the 04:00 timers).
 
-## What to send back
+## What to share
 
-- Pass or fail for each numbered step, with the time the interface first appeared and whether the Pi rebooted by itself.
-- For each failure, the evidence command output for that step.
-- `ss -Hlntu` output and the `nmap` result.
-- `free -m`, `top` output and temperature, idle and while playing.
-- `systemctl --failed` and `journalctl -b -p warning --no-pager` from a normal boot (before rebooting).
-- Photos or a short video of any display, rotation or touch problem.
-- The image file name and version, and what speakers and power supply you used.
+For a public issue, copy the short report below. Keep the original command output on your computer. Logs, network scans and photos can identify your home network or accounts.
+
+- Image filename and hardware used
+- Step that failed and what you expected
+- What appeared on screen, how long it took and whether the Pi restarted
+- One relevant error message, with personal details removed
+
+Remove names, addresses, device identifiers, Wi-Fi details, keys, tokens and private links. Crop photos to the relevant part of the display. Never attach a full log, backup, boot settings file or copy of your SD card. If you are unsure, describe the problem in your own words.
